@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.3.4 — 2026-11-29
+
+Version alignment only: the runtime is byte-identical to 1.3.2.
+
+### Changed
+
+- `package.json` declares `1.3.4`, the version this source is deployed under in
+  the GitHub Packages channel (`@deelin221/dsh-plantuml@1.3.4`). That artifact
+  was produced from this tree by the fork packaging pipeline
+  (`dsh-nas-stack/scripts/publish-fork.sh` + `republish-repack.sh`); against
+  1.3.2 it differs only by the restamped module registration id
+  (`dsh-plantuml` → `@deelin221/dsh-plantuml`, +11 bytes) and the scoped
+  `name:` row in `cordis.patch.yml` (+11 bytes). No source change was lost.
+- `1.3.3` was never cut by either channel: the deployment went 1.3.2 → 1.3.4
+  when the scoped repack assigned a clean version over the `-zzl` build line.
+
+### Unchanged
+
+- `lib/`, `core/`, `vendor/`, `locale/`, the `/dsh-plantuml/**` contract and
+  every rendering behaviour are identical to 1.3.2. Re-running the packaging
+  pipeline on this tree reproduces the deployed 1.3.4 file for file: 40 of 41
+  files byte-identical, and `package.json` differs only by an empty
+  `peerDependenciesMeta` left in the artifact by an older script revision.
+
 ## 1.3.2 — 2026-11-22
 
 Release automation only: nothing in the rendering pipeline changed.

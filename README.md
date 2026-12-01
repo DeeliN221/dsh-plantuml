@@ -74,6 +74,10 @@ prefix route twice, and the plugin tree fails at boot.
   copy button for the source.
 - **Fullscreen viewer** (the 全屏 button, or click the diagram) with zoom in/out,
   fit-to-window, 1:1, drag-to-pan, and ctrl/⌘-wheel zoom.
+- **Several ways out** — a `✕` that always sits at the leading edge of the header
+  with a 40×40 touch target, `Esc`, the platform back gesture/key, and (on touch)
+  a tap on empty space around the diagram. The header wraps on narrow screens
+  instead of pushing the exit past the viewport edge.
 - **Download as SVG (vector) or PNG (raster)** from the 下载 menu.
 - Re-renders when you change the app theme, so diagrams match light and dark.
 - Works in the chat transcript, tool results, and every other Markdown surface
@@ -97,6 +101,12 @@ this package by the local DSH process.
 | drag | Pan |
 | `+` / `-` / `0` / `f` | Zoom in / out / actual size / fit |
 | `Esc` or ✕ | Close |
+| platform back | Close (the viewer pushes one history entry, so Back dismisses it instead of leaving the page) |
+| tap on empty space | Close — touch pointers only, and never when the tap lands on the diagram |
+
+The header wraps rather than overflowing, and the `✕` is the first control, so
+the exit stays on screen on a phone even when a host stylesheet forbids label
+wrapping or the browser is zoomed in.
 
 ### Download
 

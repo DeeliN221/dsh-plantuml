@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.4.0 — 2026-12-01
+
+Leaving the fullscreen viewer no longer depends on finding a control a narrow
+viewport may have pushed off screen.
+
+### Fixed
+
+- **Mobile escape.** On a phone the viewer header could be wider than the
+  viewport — a host stylesheet that forbids label wrapping is enough — which put
+  the `✕` past the right edge while `document.body` scrolling stayed locked, so
+  the only way out was to close the whole page. The header now wraps, scrolls
+  sideways as a last resort, and carries the close control **first**, with a
+  40×40 touch target and `env(safe-area-inset-*)` padding.
+- **Back gesture.** Opening the viewer pushes exactly one history entry, so the
+  platform back gesture, the back key and the browser Back button dismiss the
+  viewer instead of leaving the conversation. Closing from any control unwinds
+  that entry again, keeping Back meaning "the previous page".
+- **Touch pan.** The viewer body sets `touch-action: none`; before, the browser
+  took the drag over and a phone could not pan a zoomed diagram at all.
+- **Tap to dismiss.** A touch tap on the empty space around the diagram closes
+  the viewer; a tap on the diagram itself does not, and a drag still pans.
+
+### Added
+
+- `scripts/viewer-harness/` — a Playwright harness that renders a real diagram
+  through the real client bundle and asserts the exit is reachable and working
+  at 280–1280 CSS px, with and without a hostile `button{white-space:nowrap}`
+  host stylesheet, covering the close control, Escape, Back and touch taps.
+
 ## 1.3.4 — 2026-11-29
 
 Version alignment only: the runtime is byte-identical to 1.3.2.

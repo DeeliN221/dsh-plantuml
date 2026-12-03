@@ -41,3 +41,14 @@ SOFTWARE.
 Images produced by *executing* PlantUML belong to the author of the diagram
 source, not to the PlantUML project, and carry no license obligation. See the
 [PlantUML FAQ](https://plantuml.com/en/faq).
+
+## This redistribution
+
+`zzl/dsh-plantuml` repackages the upstream plugin (MIT, © dlutcat) as a DSH
+bundle. Packaging and presentation differ: `package.json`, `cordis.patch.yml`,
+`icon.svg`, `locale/`, the manifest version and the documentation.
+
+`lib/` also carries local changes and is **not** stock upstream: the
+diagram/source switch, the fullscreen viewer with SVG/PNG export, and the shared
+render core extracted to `core/core.js`. The PlantUML engine under `vendor/` is
+unmodified upstream.

@@ -1,5 +1,9 @@
 # dsh-plantuml
 
+仓库：[DeeliN221/dsh-plantuml](https://github.com/DeeliN221/dsh-plantuml) · 安装：`dsh plugin --profile web add ./dsh-plantuml-1.3.4.tgz`（Release 产物）。
+
+<img src="icon.svg" width="56" height="56" alt="PlantUML plugin icon" align="right" />
+
 Render PlantUML diagrams inline in the DSH chat, with a fullscreen viewer,
 zoom, and SVG/PNG download. Every ` ```plantuml ` fence in a session becomes a
 live diagram, and each one carries a **图片 / 代码** (diagram / source) switch so
@@ -7,6 +11,48 @@ the original text is always one click away.
 
 Rendering happens **entirely in the browser** — no Java, no PlantUML server, no
 network round trip.
+
+## Install
+
+This package is a standard DSH bundle (`dsh.bundle.patch` in `package.json`).
+
+### From the Web plugin page (recommended)
+
+Open **设置 → 插件 → 添加插件** and enter the package spec:
+
+```
+github:DeeliN221/dsh-plantuml
+```
+
+The manager installs it and registers the bundle row; enable **PlantUML 图表**.
+
+### From the CLI
+
+```bash
+dsh plugin add github:DeeliN221/dsh-plantuml
+```
+
+`dsh plugin add` only edits the dependency list. Also add `"dsh-plantuml"` to
+`dsh.profile.bundles` in the profile's `package.json`, run
+`dsh plugin --profile <name> install`, then restart the DSH process. A restart
+is required, not just a page reload: the node half serves
+`/dsh-plantuml/core.js` and the fingerprinted engine assets.
+
+### npm
+
+Not published to npm yet; the GitHub spec above is the public channel. Once
+published:
+
+```bash
+dsh plugin add dsh-plantuml
+```
+
+A profile that still mounts the plugin by hand — an `- id: dsh-plantuml` /
+`name: 'dsh-plantuml'` row in its own `cordis.patch.yml` — must remove that row
+before switching to the bundle: two mounts register the same `/dsh-plantuml`
+prefix route twice, and the plugin tree fails at boot.
+
+[中文说明](README.zh.md)
 
 ```
 ┌────────────────────────────────────────────────────────┐
@@ -28,6 +74,10 @@ network round trip.
   copy button for the source.
 - **Fullscreen viewer** (the 全屏 button, or click the diagram) with zoom in/out,
   fit-to-window, 1:1, drag-to-pan, and ctrl/⌘-wheel zoom.
+- **Several ways out** — a `✕` that always sits at the leading edge of the header
+  with a 40×40 touch target, `Esc`, the platform back gesture/key, and (on touch)
+  a tap on empty space around the diagram. The header wraps on narrow screens
+  instead of pushing the exit past the viewport edge.
 - **Download as SVG (vector) or PNG (raster)** from the 下载 menu.
 - Re-renders when you change the app theme, so diagrams match light and dark.
 - Works in the chat transcript, tool results, and every other Markdown surface
@@ -51,6 +101,12 @@ this package by the local DSH process.
 | drag | Pan |
 | `+` / `-` / `0` / `f` | Zoom in / out / actual size / fit |
 | `Esc` or ✕ | Close |
+| platform back | Close (the viewer pushes one history entry, so Back dismisses it instead of leaving the page) |
+| tap on empty space | Close — touch pointers only, and never when the tap lands on the diagram |
+
+The header wraps rather than overflowing, and the `✕` is the first control, so
+the exit stays on screen on a phone even when a host stylesheet forbids label
+wrapping or the browser is zoomed in.
 
 ### Download
 
@@ -70,39 +126,13 @@ has one.
   export; the viewer says so and suggests SVG.
 
 
-## Install
-
-The package is already wired into the `desktop` profile. To do it again from
-scratch:
-
-1. Put this directory at `~/.dsh/plugins/dsh-plantuml`.
-
-2. Make the package resolvable from the profile tree:
-
-   ```sh
-   ln -s ~/.dsh/plugins/dsh-plantuml ~/.dsh/profiles/node_modules/dsh-plantuml
-   ```
-
-3. Add the loader row to `~/.dsh/profiles/desktop/cordis.patch.yml`:
-
-   ```yaml
-   - insert:
-       - id: dsh-plantuml
-         name: dsh-plantuml
-   ```
-
-4. Reload the Harness page. (The row is applied by the running process as soon
-   as the file changes; the page needs a reload to pick up the new browser
-   bundle.)
-
-To remove it, delete the `insert` block and the symlink, then reload.
-
 ## How it works
 
 Two halves, both required.
 
-**Node half** (`lib/index.js`) serves the vendored engine from
-`/dsh-plantuml/**` over the composition's `webServer`. The route is confined to
+**Node half** (`lib/index.js`) serves the vendored engine and the shared
+render core (`core.js`, copied in by `prepack`) from `/dsh-plantuml/**` over
+the composition's `webServer`. The route is confined to
 `vendor/`, only serves known script/content extensions, and answers with a
 revalidation-friendly `ETag`. It is deliberately unfenced, matching the
 existing `/plugins` route that serves every client bundle: a fence demanding an
@@ -110,7 +140,9 @@ existing `/plugins` route that serves every client bundle: a fence demanding an
 What it exposes is only the PlantUML engine this package ships — no workspace
 file is reachable, and containment is checked on the resolved absolute path.
 
-**Browser half** (`lib/client.js`) renders the diagrams.
+**Browser half** (`lib/client.js`) renders the diagrams. It imports the
+host-agnostic `plantuml-core` from the same route; fence discovery, the engine
+sandbox, theme/locale wiring and every viewer control stay in this half.
 
 The Markdown pipeline turns every fence into a `CodeBlock` that hardcodes its
 own body and exposes no render hook, so no slot or prop can turn a fence into a
@@ -166,7 +198,10 @@ inline surface sits inside the block's clipped, rounded box.
 
 ## License
 
-[MIT](LICENSE) © dlutcat.
+[MIT](LICENSE) © dlutcat. This repository is a redistribution maintained by
+zzl: the plugin is packaged as a DSH bundle, and it adds the plugin-list icon,
+the Chinese/English list metadata and the install notes. The rendering code is
+unchanged.
 
 ## Third-party software
 

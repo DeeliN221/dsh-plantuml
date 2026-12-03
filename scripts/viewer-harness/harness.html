@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>dsh-plantuml viewer harness</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; color: #111; font: 14px/1.5 system-ui, sans-serif; }
+  .transcript { padding: 12px; max-width: 760px; }
+  .md-code-block { display: none; }
+  #report { font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; padding: 8px 12px; color: #444; }
+</style>
+</head>
+<body>
+<div class="transcript">
+  <div class="md-code-block">
+    <div data-code-block-banner>plantuml</div>
+    <div data-code-block-content>@startuml
+Alice -> Bob : hello
+Bob --> Alice : hi
+Alice -> Bob : a reasonably long message to widen the diagram
+Bob --> Alice : and a mirrored answer
+@enduml</div>
+  </div>
+</div>
+<pre id="report">waiting for the renderer…</pre>
+<script>
+  window.__ModuleLoader__ = {
+    load({ id, factory }) { window.__PLUGIN__ = { id, exports: factory() } }
+  }
+</script>
+<script src="/dsh-plantuml/client.js"></script>
+<script>
+(async () => {
+  const report = document.getElementById('report')
+  const lines = []
+  const say = (line) => { lines.push(line); report.textContent = lines.join('\n') }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+  try {
+    const plugin = window.__PLUGIN__
+    if (!plugin) throw new Error('plugin module did not load')
+    plugin.exports.apply({ get: () => undefined, effect: (fn) => { fn() } })
+
+    for (let i = 0; i < 300; i += 1) {
+      if (document.querySelector('.dsh-plantuml-block[data-state="ready"] svg')) break
+      await sleep(100)
+    }
+    const block = document.querySelector('.dsh-plantuml-block')
+    say(`block state: ${block?.getAttribute('data-state') ?? 'missing'}`)
+    if (!document.querySelector('.dsh-plantuml-canvas svg')) throw new Error('diagram did not render')
+
+    window.__HARNESS__ = {
+      ready: true,
+      /** Open the viewer by clicking the rendered diagram, like a reader does. */
+      async open() {
+        document.querySelector('.dsh-plantuml-canvas').click()
+        for (let i = 0; i < 100; i += 1) {
+          if (document.querySelector('.dsh-plantuml-viewer')) break
+          await sleep(20)
+        }
+        await sleep(120)
+        return document.querySelector('.dsh-plantuml-viewer') !== null
+      },
+      /** Geometry of everything that decides whether the exit is reachable. */
+      measure() {
+        const viewer = document.querySelector('.dsh-plantuml-viewer')
+        if (!viewer) return { open: false }
+        const head = viewer.querySelector('.dsh-plantuml-viewer-head')
+        const close = viewer.querySelector('.dsh-plantuml-close')
+          ?? [...viewer.querySelectorAll('button')].find((b) => b.textContent.trim() === '✕')
+        if (!close) return { open: true, closeIsFirst: false, missingClose: true }
+        const firstChild = head.firstElementChild === close
+        const r = close.getBoundingClientRect()
+        const hr = head.getBoundingClientRect()
+        const vw = window.innerWidth
+        const vh = window.innerHeight
+        const cx = Math.min(vw - 1, Math.max(0, r.left + r.width / 2))
+        const cy = Math.min(vh - 1, Math.max(0, r.top + r.height / 2))
+        const hit = document.elementFromPoint(cx, cy)
+        return {
+          open: true,
+          closeIsFirst: firstChild,
+          closeRect: { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height },
+          headRect: { width: hr.width, height: hr.height, scrollWidth: head.scrollWidth },
+          closeInsideViewport: r.width > 0 && r.right <= vw + 0.5 && r.left >= -0.5 && r.top >= -0.5 && r.bottom <= vh + 0.5,
+          closeReachable: hit !== null && (hit === close || close.contains(hit)),
+          headWraps: hr.height > 44,
+          bodyTouchAction: getComputedStyle(viewer.querySelector('.dsh-plantuml-viewer-body')).touchAction,
+          viewerPresent: true,
+        }
+      },
+      /** Tap the diagram's centre (must not dismiss). */
+      diagramCentre() {
+        const svg = document.querySelector('.dsh-plantuml-viewer .dsh-plantuml-stage > svg')
+        if (!svg) return null
+        const r = svg.getBoundingClientRect()
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+      },
+      /** A point on empty backdrop, away from the diagram. */
+      backdropPoint() {
+        const body = document.querySelector('.dsh-plantuml-viewer .dsh-plantuml-viewer-body')
+        const r = body.getBoundingClientRect()
+        const svg = document.querySelector('.dsh-plantuml-viewer .dsh-plantuml-stage > svg')
+        const s = svg?.getBoundingClientRect()
+        const candidates = [
+          { x: r.left + 8, y: r.bottom - 8 },
+          { x: r.left + 8, y: r.top + 8 },
+          { x: r.right - 8, y: r.bottom - 8 },
+        ]
+        const free = candidates.find((p) => !s || p.x < s.left - 4 || p.x > s.right + 4 || p.y < s.top - 4 || p.y > s.bottom + 4)
+        return free ?? { x: r.left + 4, y: r.bottom - 4 }
+      },
+      historyState() { return history.state },
+      state() {
+        const viewer = document.querySelector('.dsh-plantuml-viewer')
+        return {
+          viewerOpen: viewer !== null,
+          bodyOverflow: document.body.style.overflow,
+          historyKey: history.state && typeof history.state === 'object' ? history.state.dshPlantumlViewer ?? null : null,
+        }
+      },
+      report: lines.join('\n'),
+    }
+    say('HARNESS READY')
+  } catch (error) {
+    say(`HARNESS ERROR: ${error && error.message ? error.message : String(error)}`)
+    window.__HARNESS__ = { error: String(error) }
+  }
+})()
+</script>
+</body>
+</html>

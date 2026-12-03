@@ -1,18 +1,10 @@
 {
   "name": "dsh-plantuml",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Render PlantUML diagrams inline in the DSH chat, with diagram/source view switching. Runs the official TeaVM-compiled PlantUML engine entirely in the browser: no Java, no PlantUML server, no network.",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/dlutcat/dsh-plantuml.git"
-  },
-  "homepage": "https://github.com/dlutcat/dsh-plantuml#readme",
-  "bugs": {
-    "url": "https://github.com/dlutcat/dsh-plantuml/issues"
-  },
+  "version": "1.4.0",
+  "description": "Render PlantUML fenced blocks as live diagrams in the DeepSeek Harness chat, with a diagram/source switch, fullscreen zoom and SVG/PNG export. The official TeaVM engine runs in the browser: no Java, no server, no network.",
   "keywords": [
     "dsh",
+    "deepseek-harness",
     "dsh-plugin",
     "plantuml",
     "uml",
@@ -21,6 +13,9 @@
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
+  "scripts": {
+    "verify": "node scripts/verify-assets.mjs"
+  },
   "exports": {
     ".": {
       "default": "./lib/index.js"
@@ -28,17 +23,47 @@
     "./client": {
       "default": "./lib/client.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
   },
+  "icon": "./icon.svg",
   "files": [
     "lib",
     "vendor",
+    "core",
+    "locale",
+    "docs",
+    "icon.svg",
+    "cordis.patch.yml",
     "README.md",
-    "NOTICE.md"
+    "README.zh.md",
+    "CHANGELOG.md",
+    "NOTICE.md",
+    "LICENSE"
   ],
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.2-rc.1 <0.3.0-0"
+  },
+  "homepage": "https://github.com/DeeliN221/dsh-plantuml#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DeeliN221/dsh-plantuml.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DeeliN221/dsh-plantuml/issues"
+  },
   "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web"
-    }
+    },
+    "manifestVersion": 1
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0"
   }
 }

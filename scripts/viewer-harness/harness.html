@@ -111,6 +111,70 @@ Bob --> Alice : and a mirrored answer
         const free = candidates.find((p) => !s || p.x < s.left - 4 || p.x > s.right + 4 || p.y < s.top - 4 || p.y > s.bottom + 4)
         return free ?? { x: r.left + 4, y: r.bottom - 4 }
       },
+      /** Add a second, deliberately wide diagram and wait until it renders. */
+      async addWide() {
+        const source = [
+          '@startuml',
+          'Alice -> Bob : this message is deliberately long so that the diagram is far wider than a phone screen',
+          'Bob --> Alice : and this mirrored answer is just about as long as the question above',
+          'Alice -> Bob : one more line to keep the horizontal extent honest',
+          '@enduml',
+        ].join('\n')
+        const wrapper = document.createElement('div')
+        wrapper.className = 'md-code-block'
+        const banner = document.createElement('div')
+        banner.setAttribute('data-code-block-banner', '')
+        banner.textContent = 'plantuml'
+        const content = document.createElement('div')
+        content.setAttribute('data-code-block-content', '')
+        content.textContent = source
+        wrapper.append(banner, content)
+        document.querySelector('.transcript').append(wrapper)
+        for (let i = 0; i < 200; i += 1) {
+          const ready = [...document.querySelectorAll('.dsh-plantuml-block[data-state="ready"]')]
+          if (ready.length >= 2) {
+            return ready[1].querySelector('.dsh-plantuml-canvas svg')?.getAttribute('width') ?? null
+          }
+          await sleep(100)
+        }
+        return null
+      },
+      /** Open the viewer from the widest (last) rendered diagram. */
+      async openWide() {
+        const blocks = [...document.querySelectorAll('.dsh-plantuml-block')]
+        const block = blocks[blocks.length - 1]
+        if (!block) return false
+        block.querySelector('.dsh-plantuml-canvas').click()
+        for (let i = 0; i < 100; i += 1) {
+          if (document.querySelector('.dsh-plantuml-viewer')) break
+          await sleep(20)
+        }
+        await sleep(120)
+        return document.querySelector('.dsh-plantuml-viewer') !== null
+      },
+      /**
+       * The open viewer's camera: the viewBox, the readout, and the layout size
+       * of the diagram element. The last pair is the vector invariant — the
+       * element must stay exactly the stage size at every zoom, because a
+       * diagram element laid out larger than the screen is what lets an engine
+       * paint it once and then stretch the bitmap.
+       */
+      viewerState() {
+        const svg = document.querySelector('.dsh-plantuml-viewer .dsh-plantuml-stage > svg')
+        const body = document.querySelector('.dsh-plantuml-viewer .dsh-plantuml-viewer-body')
+        const label = document.querySelector('.dsh-plantuml-viewer .dsh-plantuml-zoom')
+        const box = (svg?.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number)
+        return {
+          viewBox: box.length === 4 ? { x: box[0], y: box[1], w: box[2], h: box[3] } : null,
+          zoomPct: label === null ? null : Number.parseInt(label.textContent, 10),
+          svgWidth: svg === null ? null : svg.getBoundingClientRect().width,
+          svgHeight: svg === null ? null : svg.getBoundingClientRect().height,
+          bodyWidth: body === null ? null : body.clientWidth,
+          bodyHeight: body === null ? null : body.clientHeight,
+          attrWidth: svg === null ? null : svg.getAttribute('width'),
+          attrHeight: svg === null ? null : svg.getAttribute('height'),
+        }
+      },
       historyState() { return history.state },
       state() {
         const viewer = document.querySelector('.dsh-plantuml-viewer')

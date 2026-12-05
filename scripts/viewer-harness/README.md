@@ -1,7 +1,8 @@
 # Viewer harness
 
-Dev-only regression harness for the fullscreen viewer's **exit paths**. It
-renders a real diagram through the real client bundle in headless Chromium, then
+Dev-only regression harness for the fullscreen viewer: the **exit paths** and
+the **camera** (pinch, drag, and the vector invariant behind a sharp zoom). It
+renders real diagrams through the real client bundle in headless Chromium, then
 asserts that a reader can always leave the viewer:
 
 - the `✕` exists, is the first control in the header, has a ≥40×40 target and
@@ -12,6 +13,19 @@ asserts that a reader can always leave the viewer:
 - a touch tap on empty backdrop space dismisses, a touch tap on the diagram does
   not, and a drag still pans;
 - closing from a control unwinds the single history entry the viewer pushed.
+
+…and that the zoom is a camera rather than a scaled picture:
+
+- two real touch points (dispatched over CDP; Playwright's touchscreen only
+  speaks single taps) pinch the diagram larger and smaller, and dragging with
+  one or two fingers moves it while the zoom holds;
+- the stage `<svg>` is exactly the size of the viewer body at every zoom, `1:1`
+  included, and carries no `width`/`height` attributes of its own — the invariant
+  that makes each zoom level a fresh vector render instead of an upscaled
+  bitmap;
+- the zoom lives in the `viewBox`, which narrows as the zoom grows;
+- a diagram too wide for a phone opens at a readable zoom rather than a shrunk
+  fit, and `适应窗口` still returns the overview.
 
 `harness.html` stubs the DSH module loader and mounts a fake `.md-code-block`,
 so no DSH instance, session or network is involved.

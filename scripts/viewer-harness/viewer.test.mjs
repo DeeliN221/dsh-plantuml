@@ -42,6 +42,57 @@ async function newPage(browser, { width, height, hostile = false, touch = true, 
   return { context, page, errors }
 }
 
+const point = (x, y, id) => ({ x, y, id, radiusX: 8, radiusY: 8, force: 1 })
+
+/**
+ * Two real touch points, driven through CDP.
+ *
+ * Playwright's `touchscreen` only speaks single taps, and the pinch is exactly
+ * the gesture that used to do nothing, so it has to be dispatched with both
+ * fingers down at once.
+ *
+ * @param cdp - The page's CDP session.
+ * @param a0 - First finger, start.
+ * @param b0 - Second finger, start.
+ * @param a1 - First finger, end.
+ * @param b1 - Second finger, end.
+ */
+async function pinch(cdp, a0, b0, a1, b1, steps = 10) {
+  const at = (a, b, t) => [
+    point(a0.x + (a1.x - a0.x) * t, a0.y + (a1.y - a0.y) * t, 0),
+    point(b0.x + (b1.x - b0.x) * t, b0.y + (b1.y - b0.y) * t, 1),
+  ]
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0, 0, 0) })
+  for (let i = 1; i <= steps; i += 1) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(0, 0, i / steps) })
+    await sleep(16)
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await sleep(180)
+}
+
+/**
+ * Drag one or two fingers by a fixed delta.
+ *
+ * @param cdp - The page's CDP session.
+ * @param fingers - Start points of the fingers to put down.
+ */
+async function drag(cdp, fingers, dx, dy, steps = 6) {
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: fingers.map((f, i) => point(f.x, f.y, i)),
+  })
+  for (let i = 1; i <= steps; i += 1) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: fingers.map((f, index) => point(f.x + (dx * i) / steps, f.y + (dy * i) / steps, index)),
+    })
+    await sleep(16)
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await sleep(150)
+}
+
 const browser = await chromium.launch({ executablePath: EXECUTABLE, args: ['--no-sandbox'] })
 
 // ── 1. geometry sweep: the exit must be reachable at every phone width ──────
@@ -128,6 +179,105 @@ for (const hostile of [false, true]) {
   await sleep(250)
   const state = await page.evaluate(() => window.__HARNESS__?.state?.() ?? { viewerOpen: false, bodyOverflow: '', historyKey: null, missing: true })
   check('close unwinds its history entry', state.historyKey === null, JSON.stringify(state))
+  await context.close()
+}
+
+// ── 6. the camera: pinch, drag, and a diagram that never becomes a bitmap ──
+{
+  const { context, page } = await newPage(browser, { width: 390, height: 780 })
+  check('camera: viewer opens', await page.evaluate(() => window.__HARNESS__?.open?.() ?? false), '')
+  const fit = await page.evaluate(() => window.__HARNESS__.viewerState())
+  check(
+    'camera: diagram element is exactly the stage size',
+    fit.svgWidth !== null && Math.abs(fit.svgWidth - fit.bodyWidth) <= 1 && Math.abs(fit.svgHeight - fit.bodyHeight) <= 1,
+    JSON.stringify(fit)
+  )
+  check(
+    'camera: the clone carries no fixed pixel size',
+    fit.attrWidth === null && fit.attrHeight === null,
+    JSON.stringify({ width: fit.attrWidth, height: fit.attrHeight })
+  )
+
+  const cdp = await context.newCDPSession(page)
+  await pinch(cdp, { x: 150, y: 380 }, { x: 240, y: 380 }, { x: 80, y: 380 }, { x: 310, y: 380 })
+  const pinchedOut = await page.evaluate(() => window.__HARNESS__.viewerState())
+  check('camera: pinch spreads the diagram open', pinchedOut.zoomPct > fit.zoomPct, `${fit.zoomPct}% -> ${pinchedOut.zoomPct}%`)
+  check(
+    'camera: pinching leaves the element stage-sized',
+    Math.abs(pinchedOut.svgWidth - pinchedOut.bodyWidth) <= 1,
+    JSON.stringify(pinchedOut)
+  )
+  check(
+    'camera: the viewBox is what narrows',
+    pinchedOut.viewBox !== null && pinchedOut.viewBox.w < fit.viewBox.w * 0.9,
+    `${fit.viewBox.w} -> ${pinchedOut.viewBox?.w}`
+  )
+
+  await pinch(cdp, { x: 80, y: 380 }, { x: 310, y: 380 }, { x: 175, y: 380 }, { x: 215, y: 380 })
+  const pinchedIn = await page.evaluate(() => window.__HARNESS__.viewerState())
+  check('camera: pinching closes the diagram again', pinchedIn.zoomPct < pinchedOut.zoomPct, `${pinchedOut.zoomPct}% -> ${pinchedIn.zoomPct}%`)
+
+  const beforeTwo = pinchedIn.viewBox
+  await drag(cdp, [{ x: 160, y: 380 }, { x: 240, y: 380 }], 60, 40)
+  const afterTwo = await page.evaluate(() => window.__HARNESS__.viewerState())
+  check(
+    'camera: two fingers drag the diagram',
+    Math.abs(afterTwo.viewBox.x - beforeTwo.x) > 1 || Math.abs(afterTwo.viewBox.y - beforeTwo.y) > 1,
+    JSON.stringify({ before: beforeTwo, after: afterTwo.viewBox })
+  )
+  check(
+    'camera: dragging keeps the zoom',
+    Math.abs(afterTwo.zoomPct - pinchedIn.zoomPct) <= 1,
+    `${pinchedIn.zoomPct}% -> ${afterTwo.zoomPct}%`
+  )
+
+  const beforeOne = afterTwo.viewBox
+  await drag(cdp, [{ x: 200, y: 420 }], -70, -50)
+  const afterOne = await page.evaluate(() => window.__HARNESS__.viewerState())
+  check(
+    'camera: one finger drags the diagram',
+    Math.abs(afterOne.viewBox.x - beforeOne.x) > 1 || Math.abs(afterOne.viewBox.y - beforeOne.y) > 1,
+    JSON.stringify({ before: beforeOne, after: afterOne.viewBox })
+  )
+
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('.dsh-plantuml-viewer-head button')].find((b) => b.textContent.trim() === '1:1')
+    button?.click()
+  })
+  const actual = await page.evaluate(() => window.__HARNESS__.viewerState())
+  check('camera: 1:1 returns to the diagram size', Math.abs(actual.zoomPct - 100) <= 1, `${actual.zoomPct}%`)
+  check(
+    'camera: 1:1 is still a viewport-sized element',
+    Math.abs(actual.svgWidth - actual.bodyWidth) <= 1,
+    JSON.stringify(actual)
+  )
+  await context.close()
+}
+
+// ── 7. a wide diagram opens readable, not shrunk to an unreadable fit ─────
+{
+  const { context, page } = await newPage(browser, { width: 390, height: 780 })
+  const width = await page.evaluate(() => window.__HARNESS__.addWide())
+  check('wide: second diagram renders', Number(width) > 480, `inline width ${width}`)
+  check('wide: viewer opens', await page.evaluate(() => window.__HARNESS__?.openWide?.() ?? false), '')
+  const opened = await page.evaluate(() => window.__HARNESS__.viewerState())
+  const fitPct = Math.round(((390 - 32) / Number(width)) * 100)
+  check(
+    'wide: opens at a readable zoom',
+    opened.zoomPct >= 80,
+    `opens at ${opened.zoomPct}% (a plain fit would be ${fitPct}%)`
+  )
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll('.dsh-plantuml-viewer-head button')].find((b) => b.textContent.includes('适应'))
+    button?.click()
+  })
+  const fitted = await page.evaluate(() => window.__HARNESS__.viewerState())
+  check('wide: 适应窗口 still gives the overview', fitted.zoomPct < opened.zoomPct, `${opened.zoomPct}% -> ${fitted.zoomPct}%`)
+  check(
+    'wide: the fitted viewBox covers the diagram',
+    fitted.viewBox !== null && fitted.viewBox.w >= Number(width) - 1,
+    JSON.stringify(fitted.viewBox)
+  )
   await context.close()
 }
 

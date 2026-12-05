@@ -72,8 +72,15 @@ prefix route twice, and the plugin tree fails at boot.
   `@start…` / `@end…` pair, so pasted diagrams without a language tag still work.
 - Switches per block between the rendered diagram and the exact source, with a
   copy button for the source.
-- **Fullscreen viewer** (the 全屏 button, or click the diagram) with zoom in/out,
-  fit-to-window, 1:1, drag-to-pan, and ctrl/⌘-wheel zoom.
+- **Fullscreen viewer** (the 全屏 button, or click the diagram) with pinch-to-zoom
+  and drag-to-pan on touch, plus zoom in/out, fit-to-window, 1:1 and
+  ctrl/⌘-wheel zoom.
+- **Readable from the first frame.** A wide diagram opens at whichever is larger:
+  the whole drawing fitting the screen, or its labels at 12 CSS px — 适应窗口
+  still gives the overview in one tap.
+- **Vector at every zoom.** The viewer is a camera over the diagram's `viewBox`,
+  so the drawing element never grows past the screen and its text stays sharp at
+  1600 % as much as at 100 %.
 - **Several ways out** — a `✕` that always sits at the leading edge of the header
   with a 40×40 touch target, `Esc`, the platform back gesture/key, and (on touch)
   a tap on empty space around the diagram. The header wraps on narrow screens
@@ -97,8 +104,10 @@ this package by the local DSH process.
 | `−` / `+` | Zoom out / in by one step, anchored on the viewport centre |
 | 适应窗口 | Fit the diagram to the window (never enlarging past 100%) |
 | 1:1 | Actual size |
+| pinch | Zoom around the midpoint of the two fingers |
+| drag | Pan — one finger, or both fingers moving together |
 | ctrl/⌘ + wheel | Zoom around the pointer (trackpad pinch works too) |
-| drag | Pan |
+| wheel | Pan the camera |
 | `+` / `-` / `0` / `f` | Zoom in / out / actual size / fit |
 | `Esc` or ✕ | Close |
 | platform back | Close (the viewer pushes one history entry, so Back dismisses it instead of leaving the page) |
@@ -167,7 +176,10 @@ settles), serialized (the engine keeps global state and lays out
 asynchronously), memoized per source and theme, and sanitized before insertion.
 
 The fullscreen viewer renders a **clone** of the block's SVG into a
-body-level overlay, so zooming and panning never disturb the inline diagram.
+body-level overlay, so zooming and panning never disturb the inline diagram. The
+clone keeps no `width`/`height` of its own and is always laid out at the size of
+the stage; zoom and pan move its `viewBox`, which is what makes every zoom level
+a fresh vector render instead of a stretched bitmap.
 Exports clone that SVG again; both formats are generated from the same
 standalone markup, differing only in whether it is rasterized through a
 canvas. The menu is positioned fixed and measured after unhiding, because the
@@ -193,8 +205,8 @@ inline surface sits inside the block's clipped, rounded box.
   trap and locks page scroll while open; `Esc` and ✕ both close it, and plugin
   teardown closes it too.
 - **Ctrl/⌘-wheel is intercepted inside the viewer** for zoom. That is the
-  gesture's conventional meaning in a zoomable canvas, and a plain wheel still
-  scrolls.
+  gesture's conventional meaning in a zoomable canvas; a plain wheel pans the
+  camera, and the viewer body itself never scrolls.
 
 ## License
 

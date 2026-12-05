@@ -1,13 +1,37 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 — 2026-12-05
 
-On a dark conversation surface a diagram now reads as an outline drawing: boxes
-are transparent with coloured borders, and their labels take the surface's own
-ink.
+The fullscreen viewer is a camera over a vector drawing now: a phone can pinch
+and drag it, it opens at a size whose labels can actually be read, and a dark
+conversation surface reads as an outline drawing instead of bright blocks.
+
+### Added
+
+- **Pinch to zoom, drag to pan.** Two fingers on the viewer scale the drawing
+  around their midpoint and carry it with them when both move; one finger drags
+  it. Both are ordinary touch gestures — the previous build took the first
+  pointer for a scroll-style pan and had no second-finger handling at all, so a
+  phone could only use the `+` / `−` buttons, one 1.25× step at a time.
+- **A readable opening.** A diagram is opened at the larger of "the whole
+  drawing fits" and "its labels are at least 12 CSS px tall" (the label size is
+  measured from the rendered text). A 571 px-wide sequence diagram on a 390 px
+  phone used to open at 63 %, drawing its 14 px labels at 8.8 px; it now opens
+  at 86 %, and `适应窗口` is still one tap away for the overview.
+- **A gesture hint.** The open viewer carries `双指缩放 · 拖动平移 · 点空白关闭`
+  for 3.6 s (localized both ways), so a cropped opening reads as "you can move
+  this" rather than "the diagram is cut off".
 
 ### Changed
 
+- **The viewer zooms the camera, not the element.** The clone is now a
+  viewport-sized `<svg>` whose `width`/`height` attributes are dropped and whose
+  `viewBox` is the camera: zoom narrows the visible user-space rectangle instead
+  of laying the element out at `size × zoom`. Nothing is ever laid out larger
+  than the screen, so every engine rasterises each frame at the display's own
+  resolution — the drawing and its text stay vector, at 16× as much as at 100 %,
+  and a 3000 px-wide diagram at 800 % no longer means a 24 000 px layout box.
+- **A plain wheel pans** the camera; ctrl/⌘-wheel still zooms around the pointer.
 - **Dark-mode boxes lose their fill.** The engine paints a dark palette but keeps
   every fill a diagram declares for itself, so a sketch that pins `#F7F7F7` /
   `#E8F4FF` / `#FFF4E6` boxes landed as bright blocks on a dark transcript. After
@@ -26,7 +50,6 @@ ink.
 - **Labels are inverse to what the reader sees.** With the fills gone, a label
   falls through to the dark surface, which is exactly where the engine's
   near-white ink already belongs.
-
 - **The block header is a strip of icons.** `Diagram` / `Source` / `Fullscreen` /
   `Download` / `Copy source` became picture, `<>`, corners, arrow and copy glyphs
   with `title`/`aria-label` carrying the localized names, on 26×22 targets. The
@@ -37,6 +60,13 @@ ink.
 
 ### Fixed
 
+- **A second finger no longer hijacks the pan.** The old drag state was one
+  slot, so putting a second finger down replaced it and the gesture jumped; a
+  pinch that loses a finger now degrades into a pan on the remaining one.
+- **Tapping the backdrop still closes.** The stage is a full-screen `svg`, so
+  "empty space" is now the area outside the diagram's own painted box (mapped
+  through the camera), not "outside the `svg` element" — the tap-to-dismiss rule
+  keeps working at every zoom.
 - **Dark-mode labels swallowed by author-declared light fills.** The engine's
   dark palette paints text near-white while the fills a diagram declares for
   itself are kept verbatim, so white text sat on a near-white box: contrast

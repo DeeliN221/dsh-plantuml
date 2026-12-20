@@ -206,10 +206,7 @@ inline surface sits inside the block's clipped, rounded box.
 
 ## License
 
-[MIT](LICENSE) © dlutcat. This repository is a redistribution maintained by
-zzl: the plugin is packaged as a DSH bundle, and it adds the plugin-list icon,
-the Chinese/English list metadata and the install notes. The rendering code is
-unchanged.
+The upstream plugin by dlutcat remains under [MIT](LICENSE). [MITNC-1.0](LICENSE-MITNC) applies only to original contributions whose copyright belongs to DeeliN221. These include work on the DSH bundle, plugin icon, localized metadata and installation notes.
 
 ## Third-party software
 

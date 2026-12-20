@@ -81,8 +81,8 @@ dsh plugin add dsh-plantuml
 
 ## 上游与许可
 
-本仓库派生自 [dlutcat/dsh-plantuml](https://github.com/dlutcat/dsh-plantuml)（MIT），
-改动仅限打包方式与外观：`dsh.bundle.patch`、`icon.svg`、`locale/`、
-`manifestVersion` 与文档。引擎代码来自官方
+本仓库派生自 [dlutcat/dsh-plantuml](https://github.com/dlutcat/dsh-plantuml)，上游代码沿用 [MIT 许可证](LICENSE)。DeeliN221 持有版权的原创改动采用 [MITNC-1.0](LICENSE-MITNC)。这些改动包括打包、图标、本地化和安装说明。
+
+引擎代码来自官方
 [plantuml/plantuml-for-github](https://github.com/plantuml/plantuml-for-github)，
 版权归 PlantUML 项目（Arnaud Roques），许可见 [NOTICE.md](NOTICE.md)。

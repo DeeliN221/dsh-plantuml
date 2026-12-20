@@ -10,7 +10,7 @@
     "uml",
     "diagram"
   ],
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE-MITNC",
   "type": "module",
   "main": "lib/index.js",
   "scripts": {
@@ -40,7 +40,8 @@
     "README.zh.md",
     "CHANGELOG.md",
     "NOTICE.md",
-    "LICENSE"
+    "LICENSE",
+    "LICENSE-MITNC"
   ],
   "engines": {
     "node": ">=20",

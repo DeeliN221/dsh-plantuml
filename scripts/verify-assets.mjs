@@ -47,6 +47,13 @@ function rawHttpGet(url, headers = {}) {
 
 async function main() {
   const pkg = JSON.parse(await readFile(resolve(REPO_ROOT, 'package.json'), 'utf8'))
+  // DSH includes prereleases when evaluating ranges. Keep each supported RC explicit.
+  assert.deepEqual(pkg.engines.dsh.split(/\s*\|\|\s*/).sort(), [
+    '0.3.0-rc.1',
+    '0.3.0-rc.2',
+    '0.3.0-rc.4',
+    '>=0.2.2-rc.1 <0.3.0-0'
+  ])
   const rawPlantuml = await readFile(resolve(REPO_ROOT, 'vendor/plantuml.js'))
   const rawPlantumlSha = sha256(rawPlantuml)
   const rawThemes = await readFile(resolve(REPO_ROOT, 'vendor/stdlib/themes.js'))
